@@ -1,8 +1,8 @@
 use crate::consts::{MODULEMNT, MODULEROOT, MODULEUPGRADE, WORKERDIR};
 use crate::daemon::MagiskD;
-use crate::ffi::{ModuleInfo, exec_module_scripts, exec_script, get_magisk_tmp};
+use crate::ffi::{ModuleInfo, exec_script, get_magisk_tmp};
 use crate::mount::setup_module_mount;
-use crate::resetprop::load_prop_file;
+// use crate::resetprop::load_prop_file;
 use base::{
     DirEntry, Directory, FsPathBuilder, LoggedResult, OsResult, ResultExt, SilentLogExt, Utf8CStr,
     Utf8CStrBuf, Utf8CString, WalkResult, clone_attr, cstr, debug, error, info, libc, raw_cstr,
@@ -826,16 +826,17 @@ impl MagiskD {
 
         let zygisk = self.zygisk_enabled.load(Ordering::Acquire);
         let modules = collect_modules(zygisk, false);
-        exec_module_scripts(cstr!("post-fs-data"), &modules);
+        // Disable module post-fs-data script execution and Zygisk module opening
+        // exec_module_scripts(cstr!("post-fs-data"), &modules);
 
         // Recollect modules (module scripts could remove itself)
-        let modules = collect_modules(zygisk, true);
+        // let modules = collect_modules(zygisk, true);
         self.apply_modules(&modules);
 
         self.module_list.set(modules).ok();
     }
 
-    fn apply_modules(&self, module_list: &[ModuleInfo]) {
+    fn apply_modules(&self, _module_list: &[ModuleInfo]) {
         let mut system = FsNode::new_dir();
 
         // Create buffers for paths
@@ -843,37 +844,38 @@ impl MagiskD {
         let mut buf2 = cstr::buf::dynamic(256);
         let mut buf3 = cstr::buf::dynamic(256);
 
-        let mut paths = ModulePaths::new(&mut buf1, &mut buf2, &mut buf3);
+        let paths = ModulePaths::new(&mut buf1, &mut buf2, &mut buf3);
 
         // Step 1: Create virtual filesystem tree
         //
         // In this step, there is zero logic applied during tree construction; we simply collect and
         // record the union of all module filesystem trees under each of their /system directory.
 
-        for info in module_list {
-            let mut paths = paths.set_module(&info.name);
-
-            // Read props
-            let prop = paths.append("system.prop");
-            if prop.module().exists() {
-                load_prop_file(prop.module());
-            }
-            drop(prop);
-
-            // Check whether skip mounting
-            let skip = paths.append("skip_mount");
-            if skip.module().exists() {
-                continue;
-            }
-            drop(skip);
-
-            // Double check whether the system folder exists
-            let sys = paths.append("system");
-            if sys.module().exists() {
-                info!("{}: loading module files", &info.name);
-                system.collect(sys).log_ok();
-            }
-        }
+        // Disabled: do not load module system.prop or mount module files
+        // for info in module_list {
+        //     let mut paths = paths.set_module(&info.name);
+        //
+        //     // Read props
+        //     let prop = paths.append("system.prop");
+        //     if prop.module().exists() {
+        //         load_prop_file(prop.module());
+        //     }
+        //     drop(prop);
+        //
+        //     // Check whether skip mounting
+        //     let skip = paths.append("skip_mount");
+        //     if skip.module().exists() {
+        //         continue;
+        //     }
+        //     drop(skip);
+        //
+        //     // Double check whether the system folder exists
+        //     let sys = paths.append("system");
+        //     if sys.module().exists() {
+        //         info!("{}: loading module files", &info.name);
+        //         system.collect(sys).log_ok();
+        //     }
+        // }
 
         // Step 2: Inject custom files
         //

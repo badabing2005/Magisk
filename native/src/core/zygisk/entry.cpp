@@ -30,20 +30,21 @@ static void zygiskd(int socket) {
     {
         auto module_fds = recv_fds(socket);
         for (int fd : module_fds) {
-            comp_entry entry = nullptr;
-            struct stat s{};
-            if (fstat(fd, &s) == 0 && S_ISREG(s.st_mode)) {
-                android_dlextinfo info {
-                    .flags = ANDROID_DLEXT_USE_LIBRARY_FD,
-                    .library_fd = fd,
-                };
-                if (void *h = android_dlopen_ext("/jit-cache", RTLD_LAZY, &info)) {
-                    *(void **) &entry = dlsym(h, "zygisk_companion_entry");
-                } else {
-                    LOGW("Failed to dlopen zygisk module: %s\n", dlerror());
-                }
-            }
-            modules.push_back(entry);
+            // Disabled: do not load Zygisk companion modules
+            // comp_entry entry = nullptr;
+            // struct stat s{};
+            // if (fstat(fd, &s) == 0 && S_ISREG(s.st_mode)) {
+            //     android_dlextinfo info {
+            //         .flags = ANDROID_DLEXT_USE_LIBRARY_FD,
+            //         .library_fd = fd,
+            //     };
+            //     if (void *h = android_dlopen_ext("/jit-cache", RTLD_LAZY, &info)) {
+            //         *(void **) &entry = dlsym(h, "zygisk_companion_entry");
+            //     } else {
+            //         LOGW("Failed to dlopen zygisk module: %s\n", dlerror());
+            //     }
+            // }
+            // modules.push_back(entry);
             close(fd);
         }
     }

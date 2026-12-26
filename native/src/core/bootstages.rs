@@ -2,8 +2,8 @@ use crate::consts::{APP_DATA_DIR, APP_PACKAGE_NAME, BBPATH, DATABIN, MODULEROOT,
 use crate::daemon::MagiskD;
 use crate::db::MultiuserMode;
 use crate::ffi::{
-    DbEntryKey, RequestCode, check_key_combo, exec_common_scripts, exec_module_scripts,
-    get_magisk_tmp, initialize_denylist,
+    DbEntryKey, RequestCode, check_key_combo, exec_common_scripts, get_magisk_tmp,
+    initialize_denylist,
 };
 use crate::logging::setup_logfile;
 use crate::module::disable_modules;
@@ -169,9 +169,10 @@ impl MagiskD {
         info!("** late_start service mode running");
 
         exec_common_scripts(cstr!("service"));
-        if let Some(module_list) = self.module_list.get() {
-            exec_module_scripts(cstr!("service"), module_list);
-        }
+        // Disable module service script execution
+        // if let Some(module_list) = self.module_list.get() {
+        //     exec_module_scripts(cstr!("service"), module_list);
+        // }
     }
 
     fn boot_complete(&self) {
