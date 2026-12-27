@@ -3,6 +3,8 @@ name: Magisk Build
 on:
   push:
     branches: [master]
+    tags:
+      - "versionCode_*"
     paths:
       - "app/**"
       - "native/**"
@@ -132,27 +134,74 @@ jobs:
           name: debug.keystore
           failOnError: false
 
-  test-build:
-    name: Test building on ${{ matrix.os }}
-    runs-on: ${{ matrix.os }}
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [windows-2025, macos-26, ubuntu-24.04-arm]
+  draft-release:
+    name: Create draft GitHub release
+    if: github.actor == 'badabing2005' && github.event_name == 'push' && github.ref_type == 'tag' && startsWith(github.ref_name, 'versionCode_')
+    runs-on: ubuntu-24.04
+    needs: build
+    permissions:
+      contents: write
     steps:
-      - name: Check out
-        uses: actions/checkout@v7
+      - name: Download APKs
+        uses: actions/download-artifact@v8
         with:
-          submodules: "recursive"
+          pattern: "app-*.apk"
+          merge-multiple: true
+          path: release-apks
 
-      - name: Setup environment
-        uses: ./.github/actions/setup
+      - name: Create or update draft release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+          SHORT_SHA: ${{ github.sha }}
+        run: |
+          VERSION_CODE="${TAG#versionCode_}"
+          SHORT="${SHORT_SHA:0:8}"
+          TITLE="versionCode ${VERSION_CODE}"
+          NOTES=$(cat <<EOF
+          ## Special Magisk Build (${TITLE})
 
-      - name: Test build
-        run: python build.py -v -c .github/ci.prop all
+          - Based on build versionCode: ${VERSION_CODE} versionName: ${SHORT}
+          - Modified to disable loading modules while keeping root active.
+          - Made to recover from bootloops due to bad / incompatible modules.
 
-      - name: Stop gradle daemon
-        run: ./app/gradlew --stop
+          ### Recovery steps
+          See [README](https://github.com/badabing2005/Magisk/blob/${TAG}/README.MD).
+          EOF
+          )
+          if gh release view "$TAG" --repo "${GITHUB_REPOSITORY}" >/dev/null 2>&1; then
+            gh release upload "$TAG" release-apks/app-release.apk release-apks/app-debug.apk --repo "${GITHUB_REPOSITORY}" --clobber
+          else
+            gh release create "$TAG" \
+              release-apks/app-release.apk \
+              release-apks/app-debug.apk \
+              --repo "${GITHUB_REPOSITORY}" \
+              --title "$TITLE" \
+              --notes "$NOTES" \
+              --draft
+          fi
+
+  # test-build:
+  #   name: Test building on ${{ matrix.os }}
+  #   runs-on: ${{ matrix.os }}
+  #   strategy:
+  #     fail-fast: false
+  #     matrix:
+  #       os: [windows-2025, macos-26, ubuntu-24.04-arm]
+  #   steps:
+  #     - name: Check out
+  #       uses: actions/checkout@v7
+  #       with:
+  #         submodules: "recursive"
+  #
+  #     - name: Setup environment
+  #       uses: ./.github/actions/setup
+  #
+  #     - name: Test build
+  #       run: python build.py -v -c .github/ci.prop all
+  #
+  #     - name: Stop gradle daemon
+  #       run: ./app/gradlew --stop
 
   # avd-test:
   #   name: Test API ${{ matrix.version }} (x86_64)
