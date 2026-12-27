@@ -95,6 +95,9 @@ If you are using a version of PixelFlasher **older than `v12.5.0.0`**, or want t
    ![PixelFlasher Settings - Offer Patch Methods](docs/images/pf_settings_advanced.png)
 
 5. Select the same stock boot image you flashed in step 1, and click ![Patch](docs/images/patch-24.png) `Patch` → `Patch with Magisk`.
+   - If prompted to choose which partition image to patch, accept the recommended selection (e.g., `Use init_boot.img (Recommended)` on modern Pixel devices).
+
+   ![Patching decision - image selection](docs/images/patch_image_decision.png)
 6. PixelFlasher displays the **`Patching decision`** dialog. Ignore the recommendation and select **`Other Magisk`**.
 
    > **Note:** If you are on PixelFlasher **older than `v12.5.0.0`**, you will **not** see the **`Magisk Special`** button in the `Patching decision` dialog — choose **`Other Magisk`** instead. (On `v12.5.0.0` or newer, you can either select **`Magisk Special`** here or use Method 1 above.)
